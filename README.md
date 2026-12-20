@@ -1,8 +1,8 @@
 # Quest Cape Planner
 
-An Android app that looks up an Old School RuneScape character on the official highscores,
-compares their levels with the requirements for the Quest Cape, and turns the gap into a
-staged, checkable training plan.
+An Android app and a **RuneLite sidebar plugin** that look up an Old School RuneScape character
+on the official highscores, compare their levels with the requirements for the Quest Cape, and
+turn the gap into a staged, checkable training plan with multiple ways to train each skill.
 
 The project is built with the **runelite-mobile build stack** (Gradle 8.13 wrapper, AGP 8.7.2,
 compileSdk 34, build-tools 35.0.1, JDK 17, arm64 `aapt2` override from the device SDK), but is
@@ -20,6 +20,12 @@ Source and releases: <https://github.com/CodyEdwin/quest-cape-planner>
 > **Install note:** the APK is debug-signed, which is fine for sideloading. Android will ask you
 > to allow installs from your file manager/browser the first time. Do not uninstall an older
 > debug-signed build before updating if you want to keep your saved profiles — install over it.
+
+> **RuneLite sidebar plugin:** the same plan lives in RuneLite 1.13.9's sidebar with the bundled
+> **JetBrainsMono Nerd Font**. The jar (`questcapeplanner.jar`) is published through
+> `runelite-mobile`'s [custom-plugins release](https://github.com/CodyEdwin/runelite-mobile/releases/tag/custom-plugins)
+> and loaded from `/sdcard/RuneLite/plugins/` on RuneLite Mobile. Source, build and test
+> instructions are in [`runelite-plugin/README.md`](runelite-plugin/README.md).
 
 ---
 
@@ -125,13 +131,23 @@ step (all 65 of them) as you train.
 
 ## Architecture
 
-Two Gradle modules:
+Two Gradle modules plus the standalone RuneLite plugin:
 
 ```
 quest-cape-planner/
 ├── build.gradle, settings.gradle, gradle.properties, local.properties
 ├── gradlew, gradle/wrapper/            (copied from runelite-mobile)
 ├── build.sh                            convenience build script
+├── runelite-plugin/                    RuneLite 1.13.9 sidebar plugin (javac build, no Gradle
+│   ├── build.sh, test.sh               module needed; reuses core sources at compile time)
+│   ├── README.md                       plugin architecture, install + JetBrainsMono NF details
+│   └── src/main/java/net/runelite/questcapeplanner/
+│       ├── QuestCapePlannerPlugin      @PluginDescriptor, nav button, lifecycle
+│       ├── data/                       Profile, GsonProfileStore, ProfileRepository,
+│       │                               HiscoresClient, HttpHiscoresClient
+│       ├── ui/                         QuestCapePanel, PlanView, ProfileFormView, QuestFonts,
+│       │                               Icons, Palette, FlatButton, RoundedPanel, ...
+│       └── resources/.../fonts/        JetBrainsMonoNerdFont-{Regular,Bold}.ttf + OFL.txt
 ├── core/                               pure Java library — zero Android dependencies
 │   └── src/main/java/com/questcape/core/
 │       ├── model/         Skill, SkillStat, PlayerStats, CombatLevel
@@ -265,6 +281,17 @@ errors.
   real JSON implementation on the JVM and `unitTests.returnDefaultValues` so `android.util.Log`
   is a no-op.
 
+### RuneLite plugin
+
+```sh
+cd runelite-plugin
+./build.sh          # -> build/questcapeplanner.jar (compiles ../core + plugin, bundles fonts)
+./test.sh --live    # self-test (store, repository, planner, fonts, descriptor, live lookup)
+```
+
+See [`runelite-plugin/README.md`](runelite-plugin/README.md) for how the sidebar panel, the
+JetBrainsMono Nerd Font loader, hot-reload safety and the `custom-plugins` release work.
+
 ## Known limits
 
 - Data is local to the device (Android backup may include it); there is no account or cloud
@@ -277,8 +304,11 @@ errors.
 - Training options are short suggestions (3–4 per skill), not full guides; XP rates, prices
   and the meta change over time, so check current GE prices and guides before committing to
   an expensive method.
-- No device/emulator was attached to the build environment, so runtime verification here was
-  the build, Android Lint and the JVM test suites rather than an on-device install.
+- No device/emulator was attached to the build environment, so Android runtime verification was
+  the build, Android Lint and the JVM test suites rather than an on-device install. The RuneLite
+  plugin was compiled against the official 1.13.9 runtime jar and self-tested on the JVM; the
+  headless build host has no fontconfig backend, so the plugin's Swing views could not be rendered
+  here for a visual check.
 
 ## Credits / provenance
 
