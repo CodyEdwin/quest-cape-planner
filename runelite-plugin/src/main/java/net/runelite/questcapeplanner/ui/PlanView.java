@@ -57,7 +57,7 @@ final class PlanView extends JPanel {
 
         if (livePlan == null) {
             add(loggedOutCard(trackedCharacters));
-            add(footer(Ui.esc("No profiles needed \u00b7 characters are detected automatically")));
+            add(footer(Ui.esc("Detected automatically from your RuneLite login")));
             return;
         }
 
