@@ -12,7 +12,7 @@ the Gradle build scripts use the Groovy DSL.
 Source and releases: <https://github.com/CodyEdwin/quest-cape-planner>
 
 - **Download APK:** [latest release](https://github.com/CodyEdwin/quest-cape-planner/releases/latest)
-  (`QuestCapePlanner-1.0.0-debug.apk`, debug-signed, ~5.9 MB)
+  (`QuestCapePlanner-1.0.0-debug.apk`, debug-signed, ~6 MB)
 - Local build output: `app/build/outputs/apk/debug/app-debug.apk`
 - Package: `com.questcape.planner` (debug builds use `com.questcape.planner.debug`)
 - Min Android: 8.0 (API 26) · Target/compile SDK: 34
