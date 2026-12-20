@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="plural_levels_plus">
+        <item quantity="one">+%d level</item>
+        <item quantity="other">+%d levels</item>
+    </plurals>
+    <plurals name="plural_skills_left">
+        <item quantity="one">%d skill left</item>
+        <item quantity="other">%d skills left</item>
+    </plurals>
+    <plurals name="plural_levels_left">
+        <item quantity="one">%d level left</item>
+        <item quantity="other">%d levels left</item>
+    </plurals>
+    <plurals name="plural_plan_ready">
+        <item quantity="one">%d skill still to train.</item>
+        <item quantity="other">%d skills still to train.</item>
+    </plurals>
+    <plurals name="plural_new_targets_complete">
+        <item quantity="one">%d new skill target complete!</item>
+        <item quantity="other">%d new skill targets complete!</item>
+    </plurals>
+    <plurals name="plural_goals">
+        <item quantity="one">%d goal</item>
+        <item quantity="other">%d goals</item>
+    </plurals>
+</resources>

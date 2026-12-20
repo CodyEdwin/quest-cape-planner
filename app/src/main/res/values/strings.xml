@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quest Cape Planner</string>
+
+    <!-- Profile list -->
+    <string name="profile_list_title">Your characters</string>
+    <string name="profile_list_subtitle">Each profile keeps its own highscores, plan and checklist.</string>
+    <string name="empty_profiles_title">Create your first profile</string>
+    <string name="empty_profiles_body">Profiles keep separate plans for each character. Name your profile, enter a RuneScape username, and we\'ll look up your highscores to build the plan.</string>
+    <string name="action_create_profile">Create profile</string>
+    <string name="action_new_profile">New profile</string>
+    <string name="action_edit_profile">Edit profile</string>
+    <string name="action_delete_profile">Delete profile</string>
+    <string name="action_refresh">Refresh highscores</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_look_up">Look up highscores</string>
+    <string name="profile_menu_content_description">Profile options</string>
+    <string name="profile_not_synced">Plan not built yet</string>
+    <string name="profile_no_plan">Look up highscores to build the plan</string>
+    <string name="profile_all_targets_met">All skill targets met</string>
+    <string name="profile_combat_total">Combat %1$d · Total level %2$d</string>
+    <string name="profile_plan_breakdown">%1$s  ·  %2$s</string>
+    <string name="profile_synced">Synced %1$s</string>
+    <string name="profile_never_synced">Never synced</string>
+    <string name="delete_profile_dialog_title">Delete %1$s?</string>
+    <string name="delete_profile_dialog_message">This removes the highscores snapshot, plan progress and checklist for this profile. It can\'t be undone.</string>
+    <string name="profile_deleted_snackbar">Profile deleted.</string>
+
+    <!-- Profile form -->
+    <string name="profile_form_create_title">Create profile</string>
+    <string name="profile_form_edit_title">Edit profile</string>
+    <string name="profile_form_intro_create">Profiles keep separate characters, plans and checklists. Start with a label and your RuneScape username.</string>
+    <string name="profile_form_intro_edit">Rename the profile, or change the RuneScape username to plan a different character. Changing the username resets its plan and checklist.</string>
+    <string name="profile_name_hint">Profile name</string>
+    <string name="profile_name_helper">A label just for you, like Main or Ironman.</string>
+    <string name="username_hint">RuneScape username (RSN)</string>
+    <string name="username_helper">Looked up on the official OSRS highscores.</string>
+    <string name="error_profile_name_required">Enter a profile name.</string>
+    <string name="error_username_invalid">Enter a valid RuneScape name: 1–12 letters, numbers, spaces or underscores.</string>
+    <string name="form_how_it_works_title">How it works</string>
+    <string name="form_how_it_works_body">Your levels are read from the official OSRS highscores and compared with the levels needed for the Quest Cape. The app builds a staged checklist you can tick off as you train. Everything is saved on this device.</string>
+    <string name="form_submit_create">Look up &amp; build plan</string>
+    <string name="form_submit_edit">Save changes</string>
+    <string name="form_submitting">Looking up highscores…</string>
+    <string name="form_save_offline_create">Save profile without highscores</string>
+    <string name="form_save_offline_edit">Save as new character without highscores</string>
+    <string name="form_offline_hint">You can look up the highscores later from the plan screen.</string>
+    <string name="error_lookup_heading">Highscores lookup failed</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title_fallback">Quest Cape Plan</string>
+    <string name="dashboard_no_stats_title">No highscores yet</string>
+    <string name="dashboard_no_stats_body">Look up %1$s on the official OSRS highscores to build the Quest Cape plan.</string>
+    <string name="dashboard_snackbar_synced">Highscores synced.</string>
+    <string name="dashboard_snackbar_all_met">Plan ready: every skill target is already met!</string>
+    <string name="dashboard_snackbar_plan_ready">Plan ready: %1$s</string>
+    <string name="dashboard_delete_dialog_title">Delete %1$s?</string>
+    <string name="dashboard_delete_dialog_message">This removes the highscores snapshot, plan progress and checklist for this profile. It can\'t be undone.</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_goal_expand">Show checklist</string>
+    <string name="cd_goal_collapse">Hide checklist</string>
+
+    <!-- Summary -->
+    <string name="summary_eyebrow">Quest Cape plan</string>
+    <string name="summary_title">Your Quest Cape roadmap</string>
+    <string name="summary_all_met_title">All skill targets met!</string>
+    <string name="summary_all_met_body">Every Quest Cape skill requirement is covered. Finish your remaining quests and other requirements to claim the cape.</string>
+    <string name="summary_subtitle">%1$d of %2$d skills are already at target. Follow the stages below and tick milestones as you train.</string>
+    <string name="summary_progress_label">XP progress</string>
+    <string name="summary_steps_checked">%1$d of %2$d checklist steps ticked</string>
+    <string name="summary_steps_all_met">All skill targets met</string>
+    <string name="summary_stat_skills_left">Skills left</string>
+    <string name="summary_stat_levels_left">Levels left</string>
+    <string name="summary_stat_xp_left">XP left</string>
+    <string name="summary_stat_targets_met">Targets met</string>
+    <string name="summary_targets_fraction">%1$d/%2$d</string>
+
+    <!-- Next step -->
+    <string name="next_step_eyebrow">Up next</string>
+    <string name="next_step_title">Reach level %1$d %2$s</string>
+    <string name="next_step_subtitle">%1$s XP to go · %2$d of %3$d steps ticked</string>
+    <string name="next_step_action">View steps</string>
+    <string name="next_step_complete_title">Checklist complete!</string>
+    <string name="next_step_complete_body">You\'ve ticked every remaining step. Refresh highscores to sync your new levels.</string>
+    <string name="next_step_complete_action">Refresh highscores</string>
+
+    <!-- Extras -->
+    <string name="extras_eyebrow">Other requirements</string>
+    <string name="extras_title">Beyond the skills</string>
+    <string name="extras_summary">%1$d of %2$d done</string>
+    <string name="extra_value_auto">Current: %1$s · Required: %2$s</string>
+    <string name="extra_value_manual">Required: %1$s</string>
+    <string name="extra_manual_check">I have %1$s</string>
+    <string name="extra_status_met">Met</string>
+    <string name="extra_status_not_met">Not met yet</string>
+
+    <!-- Stages and goals -->
+    <string name="stage_quick_title">Stage 1 · Quick wins</string>
+    <string name="stage_quick_subtitle">Under 250K XP each — short grinds first for momentum.</string>
+    <string name="stage_core_title">Stage 2 · Core skilling</string>
+    <string name="stage_core_subtitle">250K–500K XP each — steady progress through the middle.</string>
+    <string name="stage_long_title">Stage 3 · Long grinds</string>
+    <string name="stage_long_subtitle">500K+ XP each — the big final push.</string>
+    <string name="stage_meta_xp">%1$s XP</string>
+    <string name="goal_level_range">%1$d → %2$d</string>
+    <string name="goal_xp_left">%1$s XP left</string>
+    <string name="goal_steps_progress">%1$d of %2$d steps</string>
+    <string name="goal_steps_complete">Checklist complete</string>
+    <string name="goal_needed_for">Needed for %1$s</string>
+    <string name="goal_note">Note: %1$s</string>
+    <string name="goal_tip">Tip: %1$s</string>
+    <string name="goal_milestone_title">Reach level %1$d</string>
+    <string name="goal_milestone_xp">+%1$s XP</string>
+    <string name="goal_checklist_heading">Checklist</string>
+    <string name="quest_list_separator"> · </string>
+</resources>

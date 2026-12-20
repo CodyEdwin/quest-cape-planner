@@ -1,0 +1,5 @@
+// Android build setup mirrors the runelite-mobile template:
+// Gradle 8.13 wrapper, AGP 8.7.2, compileSdk 34, build-tools 35.0.1, JDK 17.
+plugins {
+    id 'com.android.application' version '8.7.2' apply false
+}

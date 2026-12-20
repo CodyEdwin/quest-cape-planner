@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Surfaces -->
+    <color name="bg">#0C1219</color>
+    <color name="surface">#141D27</color>
+    <color name="surface_elevated">#1B2835</color>
+    <color name="surface_stroke">#283848</color>
+    <color name="surface_stroke_strong">#365067</color>
+
+    <!-- Brand -->
+    <color name="gold">#E8B44A</color>
+    <color name="gold_bright">#F6C85F</color>
+    <color name="gold_dim">#9C7B33</color>
+    <color name="gold_container">#33280E</color>
+    <color name="teal">#4FB9A9</color>
+    <color name="teal_container">#12332F</color>
+    <color name="success">#5BC98C</color>
+    <color name="error">#F07A75</color>
+    <color name="error_container">#3A1B1D</color>
+
+    <!-- Text -->
+    <color name="text_primary">#F4EFE4</color>
+    <color name="text_secondary">#A8B6C4</color>
+    <color name="text_tertiary">#74879A</color>
+    <color name="text_on_gold">#1A1408</color>
+    <color name="white">#FFFFFF</color>
+
+    <color name="gold_ripple">#33E8B44A</color>
+
+    <!-- Launcher -->
+    <color name="ic_launcher_background">#0C1219</color>
+</resources>
