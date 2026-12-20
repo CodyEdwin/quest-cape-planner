@@ -158,13 +158,18 @@
                 android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/goalTip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textAppearance="@style/TextAppearance.QuestCape.Body"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
+                android:layout_marginTop="14dp"
+                android:text="@string/goal_training_heading"
+                android:textAppearance="@style/TextAppearance.QuestCape.Eyebrow" />
+
+            <LinearLayout
+                android:id="@+id/trainingOptionContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="vertical" />
 
             <TextView
                 android:layout_width="match_parent"

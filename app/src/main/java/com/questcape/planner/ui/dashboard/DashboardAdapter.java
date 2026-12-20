@@ -21,6 +21,7 @@ import com.questcape.core.model.Skill;
 import com.questcape.core.plan.ExtraRequirement;
 import com.questcape.core.plan.Milestone;
 import com.questcape.core.plan.SkillGoal;
+import com.questcape.core.requirements.TrainingOption;
 import com.questcape.planner.R;
 import com.questcape.planner.databinding.ItemDashboardExtrasBinding;
 import com.questcape.planner.databinding.ItemDashboardGoalBinding;
@@ -29,6 +30,7 @@ import com.questcape.planner.databinding.ItemDashboardSectionHeaderBinding;
 import com.questcape.planner.databinding.ItemDashboardSummaryBinding;
 import com.questcape.planner.databinding.ViewExtraRowBinding;
 import com.questcape.planner.databinding.ViewMilestoneBinding;
+import com.questcape.planner.databinding.ViewTrainingOptionBinding;
 import com.questcape.planner.ui.common.Format;
 import com.questcape.planner.ui.common.SkillPalette;
 
@@ -392,11 +394,18 @@ public final class DashboardAdapter extends RecyclerView.Adapter<RecyclerView.Vi
             } else {
                 binding.goalNote.setVisibility(View.GONE);
             }
-            binding.goalTip.setText(context.getString(R.string.goal_tip, goal.requirement().trainingTip()));
-
+            binding.trainingOptionContainer.removeAllViews();
             binding.milestoneContainer.removeAllViews();
             if (expanded) {
                 LayoutInflater inflater = LayoutInflater.from(context);
+                for (TrainingOption option : goal.requirement().trainingOptions()) {
+                    ViewTrainingOptionBinding optionBinding = ViewTrainingOptionBinding.inflate(
+                            inflater, binding.trainingOptionContainer, false);
+                    optionBinding.optionTag.setText(option.tag());
+                    optionBinding.optionTitle.setText(option.title());
+                    optionBinding.optionDetail.setText(option.detail());
+                    binding.trainingOptionContainer.addView(optionBinding.getRoot());
+                }
                 for (Milestone milestone : goal.milestones()) {
                     ViewMilestoneBinding milestoneBinding =
                             ViewMilestoneBinding.inflate(inflater, binding.milestoneContainer, false);

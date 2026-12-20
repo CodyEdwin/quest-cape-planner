@@ -110,7 +110,7 @@
     <string name="goal_steps_complete">Checklist complete</string>
     <string name="goal_needed_for">Needed for %1$s</string>
     <string name="goal_note">Note: %1$s</string>
-    <string name="goal_tip">Tip: %1$s</string>
+    <string name="goal_training_heading">Ways to train</string>
     <string name="goal_milestone_title">Reach level %1$d</string>
     <string name="goal_milestone_xp">+%1$s XP</string>
     <string name="goal_checklist_heading">Checklist</string>

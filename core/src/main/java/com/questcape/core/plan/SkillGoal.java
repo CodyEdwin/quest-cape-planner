@@ -11,7 +11,7 @@ import java.util.Objects;
 
 /**
  * One unmet skill target: current vs. target level, XP remaining, the reason
- * (key quests, boost note, training tip) and a level-by-level checklist.
+ * (key quests, boost note, training options) and a level-by-level checklist.
  */
 public final class SkillGoal {
     private final SkillRequirement requirement;

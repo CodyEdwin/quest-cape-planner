@@ -12,7 +12,7 @@ the Gradle build scripts use the Groovy DSL.
 Source and releases: <https://github.com/CodyEdwin/quest-cape-planner>
 
 - **Download APK:** [latest release](https://github.com/CodyEdwin/quest-cape-planner/releases/latest)
-  (`QuestCapePlanner-1.0.0-debug.apk`, debug-signed, ~6 MB)
+  (`QuestCapePlanner-1.1.0-debug.apk`, debug-signed, ~6 MB)
 - Local build output: `app/build/outputs/apk/debug/app-debug.apk`
 - Package: `com.questcape.planner` (debug builds use `com.questcape.planner.debug`)
 - Min Android: 8.0 (API 26) · Target/compile SDK: 34
@@ -95,6 +95,12 @@ step (all 65 of them) as you train.
   strict CSV parser. No HTML scraping.
 - **Staged roadmap.** Unmet skills are grouped by XP remaining: Quick wins (< 250K XP), Core
   skilling (250K–<500K XP), Long grinds (500K+ XP), sorted shortest-first inside each stage.
+- **Multiple ways to train every skill.** Expanding a skill goal shows 3–4 tagged training
+  paths instead of a single tip, so you can pick what fits your budget and attention span.
+  For example Construction offers *Mahogany tables* (fastest, very expensive), *Oak larders*
+  (balanced, much cheaper) and *Mahogany Homes contracts* (budget, relaxed); other skills
+  cover fast/pricey, cheap, AFK/minigame and profit routes. Every option has a cost/effort
+  tag, a method title with level hints and a short practical description.
 - **Level-by-level checklists.** Every skill goal expands into milestones ("Reach level 56
   Runecraft · +3,085 XP") that you tick as you train. Milestones are saved per profile, and
   checking them updates card progress, the "Up next" card and the summary counts. When every
@@ -131,7 +137,8 @@ quest-cape-planner/
 │       ├── model/         Skill, SkillStat, PlayerStats, CombatLevel
 │       ├── xp/            XpTable (levels 1..126)
 │       ├── hiscores/      HiscoresParser, RuneScapeName, HiscoresFormatException
-│       ├── requirements/  SkillRequirement, QuestCapeRequirements, QuestCapeCatalog
+│       ├── requirements/  SkillRequirement, TrainingOption, QuestCapeRequirements,
+│       │                  QuestCapeCatalog (targets, key quests, notes, training paths)
 │       ├── checklist/     ChecklistState (immutable, milestone + extra keys, pruning)
 │       └── plan/          QuestCapePlanner, QuestPlan, PlanStage, PlanStageTier,
 │                          SkillGoal, Milestone, ExtraRequirement, PlanProgress
@@ -152,8 +159,8 @@ Key design points:
 
 - **Pure planning engine.** `core` knows nothing about Android, so the planning, XP math,
   parser, checklist pruning and progress rules are tested quickly on the JVM.
-- **Immutable data.** `PlayerStats`, `ChecklistState`, `Profile`, plan models and dashboard
-  rows are immutable; updates produce new instances.
+- **Immutable data.** `PlayerStats`, `ChecklistState`, `Profile`, plan models, training
+  options and dashboard rows are immutable; updates produce new instances.
 - **Repository pattern.** UI talks to `ProfileRepository`, which owns the in-memory profiles,
   validates mutations, normalizes usernames and delegates persistence to `ProfileStore`.
   `JsonProfileStore` handles the versioned JSON format, atomic writes and corruption recovery.
@@ -242,13 +249,14 @@ Notes:
 ./build.sh :core:test :app:testDebugUnitTest
 ```
 
-There are 69 JVM tests (42 in `core`, 27 in `app`); all pass, and Android Lint reports 0
+There are 71 JVM tests (44 in `core`, 27 in `app`); all pass, and Android Lint reports 0
 errors.
 
 - `:core:test` — XP table values, highscores parser (real `bakerisbeter` snapshot, CRLF/BOM,
   HTML/truncated/malformed rejection), RuneScape name validation, catalog targets and notes,
   checklist pruning, planner staging/totals/milestones/extras, combat thresholds, progress
-  clamping.
+  clamping, plus catalog checks that every skill has at least 3 distinct training paths
+  (including Construction's expensive/balanced/budget trio and Sailing/Hunter alternatives).
 - `:app:testDebugUnitTest` — number/XP/time formatting, dashboard row building for gaps,
   expanded goals, completed checklists, maxed accounts; `JsonProfileStore` round-trip,
   overwrite, corrupt-file quarantine and invalid-entry handling; `ProfileRepository` baseline
@@ -266,7 +274,9 @@ errors.
   described above). The app does not model temporary boosts, quest prerequisite chains,
   ironman-only requirements or recommended combat stats beyond level 85 and the Warriors'
   Guild gate.
-- Training tips are short suggestions, not full guides; prices/rates/Meta change over time.
+- Training options are short suggestions (3–4 per skill), not full guides; XP rates, prices
+  and the meta change over time, so check current GE prices and guides before committing to
+  an expensive method.
 - No device/emulator was attached to the build environment, so runtime verification here was
   the build, Android Lint and the JVM test suites rather than an on-device install.
 

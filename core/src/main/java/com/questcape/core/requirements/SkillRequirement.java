@@ -9,17 +9,17 @@ import java.util.Objects;
 
 /**
  * Quest Cape skill target for a single skill, with the quests that justify it,
- * boost caveats and a training suggestion.
+ * boost caveats and several alternative ways to train it.
  */
 public final class SkillRequirement {
     private final Skill skill;
     private final int targetLevel;
     private final List<String> keyQuests;
     private final String note;
-    private final String trainingTip;
+    private final List<TrainingOption> trainingOptions;
 
     public SkillRequirement(Skill skill, int targetLevel, List<String> keyQuests,
-                            String note, String trainingTip) {
+                            String note, List<TrainingOption> trainingOptions) {
         if (skill == null) {
             throw new IllegalArgumentException("skill must not be null");
         }
@@ -34,14 +34,22 @@ public final class SkillRequirement {
                 throw new IllegalArgumentException("keyQuests contains a blank entry for " + skill);
             }
         }
-        if (note == null || trainingTip == null) {
-            throw new IllegalArgumentException("note and trainingTip must not be null");
+        if (note == null) {
+            throw new IllegalArgumentException("note must not be null");
+        }
+        if (trainingOptions == null || trainingOptions.size() < 2) {
+            throw new IllegalArgumentException("At least two training options are required for " + skill);
+        }
+        for (TrainingOption option : trainingOptions) {
+            if (option == null) {
+                throw new IllegalArgumentException("trainingOptions contains null for " + skill);
+            }
         }
         this.skill = skill;
         this.targetLevel = targetLevel;
         this.keyQuests = Collections.unmodifiableList(new ArrayList<>(keyQuests));
         this.note = note;
-        this.trainingTip = trainingTip;
+        this.trainingOptions = Collections.unmodifiableList(new ArrayList<>(trainingOptions));
     }
 
     public Skill skill() {
@@ -66,8 +74,9 @@ public final class SkillRequirement {
         return !note.isEmpty();
     }
 
-    public String trainingTip() {
-        return trainingTip;
+    /** Alternative training paths for this skill, ordered from fastest/priciest to calmer options. */
+    public List<TrainingOption> trainingOptions() {
+        return trainingOptions;
     }
 
     @Override
@@ -83,11 +92,11 @@ public final class SkillRequirement {
                 && skill == that.skill
                 && keyQuests.equals(that.keyQuests)
                 && note.equals(that.note)
-                && trainingTip.equals(that.trainingTip);
+                && trainingOptions.equals(that.trainingOptions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(skill, targetLevel, keyQuests, note, trainingTip);
+        return Objects.hash(skill, targetLevel, keyQuests, note, trainingOptions);
     }
 }

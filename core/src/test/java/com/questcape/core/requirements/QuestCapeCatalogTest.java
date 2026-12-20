@@ -5,6 +5,7 @@ import com.questcape.core.model.Skill;
 import org.junit.Test;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -22,8 +23,72 @@ public class QuestCapeCatalogTest {
             assertEquals(skill, requirement.skill());
             assertTrue(requirement.targetLevel() >= 2 && requirement.targetLevel() <= 99);
             assertFalse("Missing key quest for " + skill, requirement.keyQuests().isEmpty());
-            assertFalse("Missing training tip for " + skill, requirement.trainingTip().trim().isEmpty());
+            assertTrue("Expected at least 3 training paths for " + skill,
+                    requirement.trainingOptions().size() >= 3);
+            java.util.Set<String> titles = new java.util.HashSet<>();
+            for (TrainingOption option : requirement.trainingOptions()) {
+                assertFalse(option.tag().isEmpty());
+                assertFalse(option.title().isEmpty());
+                assertFalse(option.detail().isEmpty());
+                assertTrue("Duplicate training option title for " + skill + ": " + option.title(),
+                        titles.add(option.title()));
+            }
         }
+    }
+
+    @Test
+    public void constructionOffersExpensiveFastBalancedAndBudgetPaths() {
+        List<TrainingOption> options = QuestCapeCatalog.get()
+                .requirement(Skill.CONSTRUCTION).trainingOptions();
+        assertTrue(options.size() >= 3);
+        boolean hasTables = false;
+        boolean hasLarders = false;
+        boolean hasMahoganyHomes = false;
+        for (TrainingOption option : options) {
+            String text = option.title() + " " + option.detail();
+            if (text.contains("Mahogany tables")) {
+                hasTables = true;
+                assertTrue(option.tag().toLowerCase(java.util.Locale.US).contains("expensive"));
+            }
+            if (text.contains("Oak larders")) {
+                hasLarders = true;
+            }
+            if (text.contains("Mahogany Homes")) {
+                hasMahoganyHomes = true;
+            }
+        }
+        assertTrue(hasTables);
+        assertTrue(hasLarders);
+        assertTrue(hasMahoganyHomes);
+    }
+
+    @Test
+    public void sailingAndHunterIncludeNonCombatSkillPaths() {
+        QuestCapeRequirements requirements = QuestCapeCatalog.get();
+        List<TrainingOption> sailing = requirements.requirement(Skill.SAILING).trainingOptions();
+        assertTrue(sailing.size() >= 3);
+        String sailingText = optionsText(sailing);
+        assertTrue(sailingText.contains("Barracuda Trials"));
+        assertTrue(sailingText.contains("Courier tasks"));
+        assertTrue(sailingText.contains("Shipwreck salvaging"));
+
+        List<TrainingOption> hunter = requirements.requirement(Skill.HUNTER).trainingOptions();
+        assertTrue(hunter.size() >= 4);
+        String hunterText = optionsText(hunter);
+        assertTrue(hunterText.contains("Maniacal monkeys"));
+        assertTrue(hunterText.contains("chinchompas"));
+        assertTrue(hunterText.contains("salamanders"));
+        assertTrue(hunterText.contains("Birdhouse"));
+    }
+
+    private static String optionsText(List<TrainingOption> options) {
+        StringBuilder builder = new StringBuilder();
+        for (TrainingOption option : options) {
+            builder.append(option.tag()).append(' ')
+                    .append(option.title()).append(' ')
+                    .append(option.detail()).append('\n');
+        }
+        return builder.toString();
     }
 
     @Test
