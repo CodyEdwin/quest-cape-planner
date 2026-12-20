@@ -187,6 +187,25 @@ public class QuestCapePlannerTest {
     }
 
     @Test
+    public void liveQuestPointsMakeTheExtraAutomatic() {
+        QuestPlan incomplete = planner.buildPlan(bakerisbeter, requirements, ChecklistState.empty(), 150);
+        ExtraRequirement qp = findExtra(incomplete.extras(), QuestCapePlanner.EXTRA_QUEST_POINTS);
+        assertEquals(ExtraRequirement.Status.NOT_MET, qp.status());
+        assertFalse(qp.isManual());
+        assertEquals("150 QP", qp.currentValue());
+        assertEquals("200 QP", qp.targetValue());
+        assertNull(qp.checklistKey());
+        assertEquals(2, incomplete.completedExtraCount());
+
+        QuestPlan complete = planner.buildPlan(bakerisbeter, requirements, ChecklistState.empty(), 200);
+        ExtraRequirement qpMet = findExtra(complete.extras(), QuestCapePlanner.EXTRA_QUEST_POINTS);
+        assertEquals(ExtraRequirement.Status.MET, qpMet.status());
+        assertEquals("200 QP", qpMet.currentValue());
+        assertTrue(qpMet.isSatisfied());
+        assertTrue(complete.completedExtraCount() == 3);
+    }
+
+    @Test
     public void manualQuestPointsChecklistFlagIsReported() {
         ChecklistState checked = ChecklistState.empty()
                 .withChecked(ChecklistState.extraKey(QuestCapePlanner.EXTRA_QUEST_POINTS), true);

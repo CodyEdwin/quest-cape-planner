@@ -22,7 +22,10 @@ Source and releases: <https://github.com/CodyEdwin/quest-cape-planner>
 > debug-signed build before updating if you want to keep your saved profiles — install over it.
 
 > **RuneLite sidebar plugin:** the same plan lives in RuneLite 1.13.9's sidebar with the bundled
-> **JetBrainsMono Nerd Font**. The jar (`questcapeplanner.jar`) is published through
+> **JetBrainsMono Nerd Font** and **no profiles** — it reads the logged-in character's live
+> levels and quest points automatically, records a baseline the first time it sees each
+> character, and counts every level gained after that toward progress (with auto-ticked
+> checklists). The jar (`questcapeplanner.jar`) is published through
 > `runelite-mobile`'s [custom-plugins release](https://github.com/CodyEdwin/runelite-mobile/releases/tag/custom-plugins)
 > and loaded from `/sdcard/RuneLite/plugins/` on RuneLite Mobile. Source, build and test
 > instructions are in [`runelite-plugin/README.md`](runelite-plugin/README.md).
@@ -142,11 +145,13 @@ quest-cape-planner/
 │   ├── build.sh, test.sh               module needed; reuses core sources at compile time)
 │   ├── README.md                       plugin architecture, install + JetBrainsMono NF details
 │   └── src/main/java/net/runelite/questcapeplanner/
-│       ├── QuestCapePlannerPlugin      @PluginDescriptor, nav button, lifecycle
-│       ├── data/                       Profile, GsonProfileStore, ProfileRepository,
-│       │                               HiscoresClient, HttpHiscoresClient
-│       ├── ui/                         QuestCapePanel, PlanView, ProfileFormView, QuestFonts,
-│       │                               Icons, Palette, FlatButton, RoundedPanel, ...
+│       ├── QuestCapePlannerPlugin      @PluginDescriptor, nav button, manual event consumers,
+│       │                               live levels/XP/QP capture from the logged-in character
+│       ├── data/                       CharacterSnapshot, TrackedCharacter, CharacterStore,
+│       │                               GsonCharacterStore, CharacterTracker (auto baselines)
+│       ├── plan/                       LivePlan, LiveMilestone (baseline progress + auto checks)
+│       ├── ui/                         QuestCapePanel, PlanView, QuestFonts, Icons, Palette,
+│       │                               FlatButton, RoundedPanel, ...
 │       └── resources/.../fonts/        JetBrainsMonoNerdFont-{Regular,Bold}.ttf + OFL.txt
 ├── core/                               pure Java library — zero Android dependencies
 │   └── src/main/java/com/questcape/core/
@@ -265,14 +270,15 @@ Notes:
 ./build.sh :core:test :app:testDebugUnitTest
 ```
 
-There are 71 JVM tests (44 in `core`, 27 in `app`); all pass, and Android Lint reports 0
+There are 72 JVM tests (45 in `core`, 27 in `app`); all pass, and Android Lint reports 0
 errors.
 
 - `:core:test` — XP table values, highscores parser (real `bakerisbeter` snapshot, CRLF/BOM,
   HTML/truncated/malformed rejection), RuneScape name validation, catalog targets and notes,
   checklist pruning, planner staging/totals/milestones/extras, combat thresholds, progress
-  clamping, plus catalog checks that every skill has at least 3 distinct training paths
-  (including Construction's expensive/balanced/budget trio and Sailing/Hunter alternatives).
+  clamping, the live-quest-points planner overload (used by the RuneLite plugin), plus catalog
+  checks that every skill has at least 3 distinct training paths (including Construction's
+  expensive/balanced/budget trio and Sailing/Hunter alternatives).
 - `:app:testDebugUnitTest` — number/XP/time formatting, dashboard row building for gaps,
   expanded goals, completed checklists, maxed accounts; `JsonProfileStore` round-trip,
   overwrite, corrupt-file quarantine and invalid-entry handling; `ProfileRepository` baseline
@@ -286,11 +292,12 @@ errors.
 ```sh
 cd runelite-plugin
 ./build.sh          # -> build/questcapeplanner.jar (compiles ../core + plugin, bundles fonts)
-./test.sh --live    # self-test (store, repository, planner, fonts, descriptor, live lookup)
+./test.sh           # 11 self-test groups (store, tracker, live progress, planner, fonts, ...)
 ```
 
-See [`runelite-plugin/README.md`](runelite-plugin/README.md) for how the sidebar panel, the
-JetBrainsMono Nerd Font loader, hot-reload safety and the `custom-plugins` release work.
+See [`runelite-plugin/README.md`](runelite-plugin/README.md) for how the live character
+tracking, baseline progress, auto-ticked checklists, JetBrainsMono Nerd Font loader,
+hot-reload safety and the `custom-plugins` release work.
 
 ## Known limits
 

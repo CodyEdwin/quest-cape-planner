@@ -46,6 +46,17 @@ public final class QuestCapePlanner {
 
     public QuestPlan buildPlan(PlayerStats stats, QuestCapeRequirements requirements,
                                ChecklistState checklist) {
+        // Negative quest points means "quest points are not exposed" (manual checkbox, as in the Android app).
+        return buildPlan(stats, requirements, checklist, -1);
+    }
+
+    /**
+     * Plans with live quest points (for clients that can read the quest-point varp). When
+     * {@code liveQuestPoints >= 0} the quest point extra becomes an automatic met/not-met row
+     * instead of a manual checkbox.
+     */
+    public QuestPlan buildPlan(PlayerStats stats, QuestCapeRequirements requirements,
+                               ChecklistState checklist, int liveQuestPoints) {
         Objects.requireNonNull(stats, "stats");
         Objects.requireNonNull(requirements, "requirements");
         Objects.requireNonNull(checklist, "checklist");
@@ -79,7 +90,7 @@ public final class QuestCapePlanner {
             stages.add(new PlanStage(tier, goals));
         }
 
-        List<ExtraRequirement> extras = buildExtras(stats, requirements, checklist);
+        List<ExtraRequirement> extras = buildExtras(stats, requirements, checklist, liveQuestPoints);
         return new QuestPlan(stats, stages, extras, metSkills, Skill.COUNT);
     }
 
@@ -115,7 +126,8 @@ public final class QuestCapePlanner {
 
     private static List<ExtraRequirement> buildExtras(PlayerStats stats,
                                                       QuestCapeRequirements requirements,
-                                                      ChecklistState checklist) {
+                                                      ChecklistState checklist,
+                                                      int liveQuestPoints) {
         List<ExtraRequirement> extras = new ArrayList<>(3);
 
         int combat = stats.combatLevel();
@@ -147,18 +159,31 @@ public final class QuestCapePlanner {
                 false,
                 null));
 
-        String questPointsKey = ChecklistState.extraKey(EXTRA_QUEST_POINTS);
         int requiredQuestPoints = requirements.questPointsRequired();
-        extras.add(new ExtraRequirement(
-                EXTRA_QUEST_POINTS,
-                "Quest points " + requiredQuestPoints,
-                "Dragon Slayer II requires " + requiredQuestPoints
-                        + " quest points. Highscores do not expose quest points, so tick this yourself once you have enough.",
-                "Tracked manually",
-                requiredQuestPoints + " QP",
-                ExtraRequirement.Status.MANUAL,
-                checklist.isChecked(questPointsKey),
-                questPointsKey));
+        if (liveQuestPoints >= 0) {
+            boolean questPointsMet = liveQuestPoints >= requiredQuestPoints;
+            extras.add(new ExtraRequirement(
+                    EXTRA_QUEST_POINTS,
+                    "Quest points " + requiredQuestPoints,
+                    "Dragon Slayer II requires " + requiredQuestPoints + " quest points.",
+                    liveQuestPoints + " QP",
+                    requiredQuestPoints + " QP",
+                    questPointsMet ? ExtraRequirement.Status.MET : ExtraRequirement.Status.NOT_MET,
+                    false,
+                    null));
+        } else {
+            String questPointsKey = ChecklistState.extraKey(EXTRA_QUEST_POINTS);
+            extras.add(new ExtraRequirement(
+                    EXTRA_QUEST_POINTS,
+                    "Quest points " + requiredQuestPoints,
+                    "Dragon Slayer II requires " + requiredQuestPoints
+                            + " quest points. Highscores do not expose quest points, so tick this yourself once you have enough.",
+                    "Tracked manually",
+                    requiredQuestPoints + " QP",
+                    ExtraRequirement.Status.MANUAL,
+                    checklist.isChecked(questPointsKey),
+                    questPointsKey));
+        }
 
         return extras;
     }

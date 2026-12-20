@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the plugin and runs the standalone JVM self-test.
-# Pass --live to also perform a real OSRS highscores lookup for bakerisbeter.
+# Builds the plugin and runs the standalone JVM self-test (fonts, descriptor, planner,
+# per-character baseline store/tracker, live progress + auto-ticked milestones).
 set -euo pipefail
 cd "$(dirname "$0")"
 ./build.sh

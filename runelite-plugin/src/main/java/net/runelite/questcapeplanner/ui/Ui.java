@@ -1,17 +1,10 @@
 package net.runelite.questcapeplanner.ui;
 
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
-import javax.swing.text.AbstractDocument;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DocumentFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -20,12 +13,9 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Locale;
-import java.util.function.Consumer;
 
 /** Shared Swing helpers: Nerd Font labels and glyphs, HTML wrapping, cards and inputs. */
 public final class Ui {
@@ -217,77 +207,22 @@ public final class Ui {
         return header;
     }
 
-    /** Custom themed single-line text field with a maximum length. */
-    public static JTextField textField(int maxLength) {
-        JTextField field = new JTextField();
-        field.setFont(QuestFonts.regular(11.5f));
-        field.setForeground(Palette.TEXT);
-        field.setCaretColor(Palette.GOLD_BRIGHT);
-        field.setBackground(Palette.ELEVATED);
-        field.setSelectionColor(Palette.GOLD_CONTAINER);
-        field.setSelectedTextColor(Palette.TEXT);
-        field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Palette.BORDER_STRONG, 1, true),
-                BorderFactory.createEmptyBorder(7, 8, 7, 8)));
-        field.setPreferredSize(new Dimension(170, 32));
-        if (maxLength > 0) {
-            limitLength(field, maxLength);
-        }
-        return field;
-    }
-
-    private static void limitLength(JTextField field, int max) {
-        AbstractDocument document = (AbstractDocument) field.getDocument();
-        document.setDocumentFilter(new DocumentFilter() {
-            @Override
-            public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr)
-                    throws BadLocationException {
-                replace(fb, offset, 0, text, attr);
-            }
-
-            @Override
-            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
-                    throws BadLocationException {
-                int remaining = max - (fb.getDocument().getLength() - length);
-                String addition = text == null ? "" : text;
-                if (remaining <= 0) {
-                    return;
-                }
-                if (addition.length() > remaining) {
-                    addition = addition.substring(0, remaining);
-                }
-                super.replace(fb, offset, length, addition, attrs);
-            }
-        });
-    }
-
     /**
-     * Custom themed checkbox whose label accepts an HTML fragment wrapped at {@code width}.
+     * Read-only checklist row ticked automatically from live levels: custom check icon
+     * plus a wrapped HTML label.
      */
-    public static JCheckBox checkBox(String htmlBody, int width, boolean selected, float fontSize,
-                                     Consumer<Boolean> onChange) {
-        String text = "<html><body style='width:" + width + "px; margin:0; padding:0;'>"
-                + htmlBody + "</body></html>";
-        JCheckBox box = new JCheckBox(text, selected);
-        box.setFont(QuestFonts.regular(fontSize));
-        box.setForeground(Palette.TEXT);
-        box.setOpaque(false);
-        box.setContentAreaFilled(false);
-        box.setFocusPainted(false);
-        box.setBorderPainted(false);
-        box.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        box.setIconTextGap(8);
-        box.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        Icon off = new CheckIcon(false, false);
-        Icon offHover = new CheckIcon(false, true);
-        Icon on = new CheckIcon(true, false);
-        Icon onHover = new CheckIcon(true, true);
-        box.setIcon(off);
-        box.setRolloverIcon(offHover);
-        box.setSelectedIcon(on);
-        box.setRolloverSelectedIcon(onHover);
-        box.addActionListener(e -> onChange.accept(box.isSelected()));
-        return box;
+    public static JComponent checkRow(String htmlBody, int width, boolean checked) {
+        JPanel row = new JPanel(new BorderLayout(8, 0));
+        row.setOpaque(false);
+        row.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+        JLabel icon = new JLabel(new CheckIcon(checked, false));
+        icon.setVerticalAlignment(JLabel.TOP);
+        icon.setBorder(BorderFactory.createEmptyBorder(1, 0, 0, 0));
+        row.add(icon, BorderLayout.WEST);
+        JLabel text = rich(htmlBody, QuestFonts.regular(10f),
+                checked ? Palette.TEXT2 : Palette.TEXT, width);
+        row.add(text, BorderLayout.CENTER);
+        return row;
     }
 
     public static String initialOf(String name, String fallback) {
@@ -296,12 +231,5 @@ public final class Ui {
             source = fallback.trim();
         }
         return source.isEmpty() ? "?" : source.substring(0, 1).toUpperCase(Locale.US);
-    }
-
-    /** Transparent panel with no layout, used only to space rows manually if needed. */
-    public static JComponent spacer() {
-        JComponent c = new JPanel();
-        c.setOpaque(false);
-        return c;
     }
 }

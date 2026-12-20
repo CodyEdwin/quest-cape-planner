@@ -1,17 +1,13 @@
 package net.runelite.questcapeplanner.ui;
 
-import com.questcape.core.checklist.ChecklistState;
-import com.questcape.core.hiscores.RuneScapeName;
-import com.questcape.core.model.PlayerStats;
 import com.questcape.core.model.Skill;
 import com.questcape.core.plan.QuestCapePlanner;
-import com.questcape.core.plan.QuestPlan;
 import com.questcape.core.requirements.QuestCapeRequirements;
 import net.runelite.client.ui.PluginPanel;
-import net.runelite.questcapeplanner.data.HiscoresClient;
-import net.runelite.questcapeplanner.data.HiscoresLookupException;
-import net.runelite.questcapeplanner.data.Profile;
-import net.runelite.questcapeplanner.data.ProfileRepository;
+import net.runelite.questcapeplanner.data.CharacterSnapshot;
+import net.runelite.questcapeplanner.data.CharacterTracker;
+import net.runelite.questcapeplanner.data.TrackedCharacter;
+import net.runelite.questcapeplanner.plan.LivePlan;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
@@ -22,127 +18,45 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Point;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Executor;
 
 /**
- * RuneLite sidebar panel and controller. Owns view state (active view, expanded
- * goals, delete confirmation, refresh/flash/error messages) and coordinates the
- * repository, background highscores lookups and the Swing views on the EDT.
+ * RuneLite sidebar panel and controller for live character tracking. No profiles:
+ * the panel shows a login prompt until RuneLite reports a logged-in character, then
+ * renders a live plan from the character's real levels. The first snapshot for a
+ * character is saved as its baseline, and every level gained afterwards counts
+ * toward progress. All public callbacks must be invoked on the Swing EDT.
  */
 public final class QuestCapePanel extends PluginPanel {
     private static final int FLASH_DURATION_MS = 7000;
+    private static final long XP_ONLY_RENDER_INTERVAL_MS = 3000L;
 
-    private final ProfileRepository repository;
-    private final HiscoresClient hiscoresClient;
+    private final CharacterTracker tracker;
     private final QuestCapePlanner planner;
     private final QuestCapeRequirements requirements;
-    private final Executor executor;
 
     private final ScrollableContent content;
     private final JScrollPane scrollPane;
-
     private final Set<Skill> expandedSkills = new LinkedHashSet<>();
 
     private PlanView currentPlanView;
-    private ProfileFormView currentFormView;
-    private String formProfileId;
-    private int formToken;
-
-    private boolean refreshInFlight;
-    private int refreshToken;
-
-    private boolean confirmDelete;
-    private String errorMessage;
+    private CharacterSnapshot currentSnapshot;
+    private TrackedCharacter currentCharacter;
+    private LivePlan livePlan;
     private String flashMessage;
-    private String flashProfileId;
     private Timer flashTimer;
+    private long lastXpRenderAt;
     private boolean disposed;
 
     private final PlanView.Listener planListener = new PlanView.Listener() {
-        @Override
-        public void onProfileSelected(String profileId) {
-            invalidateRefresh();
-            clearFlash();
-            confirmDelete = false;
-            errorMessage = null;
-            expandedSkills.clear();
-            repository.setActiveProfile(profileId);
-            renderPlan(false);
-        }
-
-        @Override
-        public void onNewProfile() {
-            openCreateForm();
-        }
-
-        @Override
-        public void onEditProfile(String profileId) {
-            Profile profile = repository.getProfile(profileId);
-            if (profile != null) {
-                openEditForm(profile);
-            }
-        }
-
-        @Override
-        public void onDeleteRequest(String profileId) {
-            clearFlash();
-            confirmDelete = true;
-            errorMessage = null;
-            renderPlan(true);
-        }
-
-        @Override
-        public void onDeleteConfirm(String profileId) {
-            invalidateRefresh();
-            clearFlash();
-            confirmDelete = false;
-            errorMessage = null;
-            expandedSkills.clear();
-            repository.deleteProfile(profileId);
-            renderPlan(false);
-        }
-
-        @Override
-        public void onDeleteCancel() {
-            confirmDelete = false;
-            renderPlan(true);
-        }
-
-        @Override
-        public void onSync(String profileId) {
-            refreshProfile(profileId);
-        }
-
         @Override
         public void onGoalToggled(Skill skill) {
             if (!expandedSkills.remove(skill)) {
                 expandedSkills.add(skill);
             }
-            clearFlash();
-            renderPlan(true);
-        }
-
-        @Override
-        public void onMilestoneToggled(Skill skill, int level, boolean checked) {
-            Profile active = repository.getActiveProfile();
-            if (active == null) {
-                return;
-            }
-            repository.setChecklistItem(active.id(), ChecklistState.milestoneKey(skill, level), checked);
-            clearFlash();
-            renderPlan(true);
-        }
-
-        @Override
-        public void onExtraToggled(String checklistKey, boolean checked) {
-            Profile active = repository.getActiveProfile();
-            if (active == null) {
-                return;
-            }
-            repository.setChecklistItem(active.id(), checklistKey, checked);
             clearFlash();
             renderPlan(true);
         }
@@ -154,42 +68,14 @@ public final class QuestCapePanel extends PluginPanel {
             renderPlan(true);
             scrollToGoalAfterLayout(skill);
         }
-
-        @Override
-        public void onNextStepRefresh() {
-            Profile active = repository.getActiveProfile();
-            if (active != null) {
-                refreshProfile(active.id());
-            }
-        }
     };
 
-    private final ProfileFormView.Listener formListener = new ProfileFormView.Listener() {
-        @Override
-        public void onSubmit() {
-            submitForm();
-        }
-
-        @Override
-        public void onSaveOffline() {
-            saveFormOffline();
-        }
-
-        @Override
-        public void onCancel() {
-            cancelForm();
-        }
-    };
-
-    public QuestCapePanel(ProfileRepository repository, HiscoresClient hiscoresClient,
-                          QuestCapePlanner planner, QuestCapeRequirements requirements,
-                          Executor executor) {
+    public QuestCapePanel(CharacterTracker tracker, QuestCapePlanner planner,
+                          QuestCapeRequirements requirements) {
         super(false);
-        this.repository = repository;
-        this.hiscoresClient = hiscoresClient;
+        this.tracker = tracker;
         this.planner = planner;
         this.requirements = requirements;
-        this.executor = executor;
 
         setLayout(new BorderLayout());
         setBackground(Palette.BG);
@@ -209,37 +95,136 @@ public final class QuestCapePanel extends PluginPanel {
         renderPlan(false);
     }
 
-    /** Stops timers and invalidates pending callbacks when the plugin shuts down. */
+    /** Stops timers and ignores any callbacks posted after plugin shutdown. */
     public void dispose() {
         disposed = true;
         if (flashTimer != null) {
             flashTimer.stop();
             flashTimer = null;
         }
-        refreshToken++;
-        formToken++;
     }
 
-    // ---------------------------------------------------------------------
-    // View rendering
-    // ---------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // Callbacks from the plugin (EDT)
+    // ------------------------------------------------------------------
+
+    /** RuneLite is at the login screen (or logged out): show the login prompt. */
+    public void onLoggedOut() {
+        if (disposed || (currentSnapshot == null && livePlan == null)) {
+            return;
+        }
+        currentSnapshot = null;
+        currentCharacter = null;
+        livePlan = null;
+        expandedSkills.clear();
+        clearFlash();
+        lastXpRenderAt = 0L;
+        renderPlan(false);
+    }
+
+    /**
+     * A fresh reading of the logged-in character's real levels, XP and quest points.
+     * The first reading for a character creates its baseline; later readings update the
+     * plan, tick checklist steps automatically and bump progress for each new level.
+     */
+    public void onCharacterSnapshot(CharacterSnapshot snapshot) {
+        if (disposed || snapshot == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        boolean hadCharacter = currentSnapshot != null && currentCharacter != null;
+        boolean sameCharacter = hadCharacter
+                && currentSnapshot.name().equalsIgnoreCase(snapshot.name());
+        boolean firstTime = tracker.find(snapshot.name()) == null;
+        TrackedCharacter character = tracker.ensure(snapshot.name(), snapshot.stats(), now);
+        LivePlan newPlan = LivePlan.build(character, snapshot, planner, requirements);
+
+        List<String> gained = new ArrayList<>();
+        boolean levelsChanged = !sameCharacter;
+        boolean questPointsChanged = !sameCharacter || currentSnapshot == null
+                || currentSnapshot.questPoints() != snapshot.questPoints();
+        if (sameCharacter && currentSnapshot != null) {
+            for (Skill skill : Skill.values()) {
+                int before = currentSnapshot.stats().level(skill);
+                int after = snapshot.stats().level(skill);
+                if (after > before) {
+                    gained.add(skill.displayName() + " " + after);
+                    levelsChanged = true;
+                } else if (after < before) {
+                    levelsChanged = true;
+                }
+            }
+        }
+
+        currentSnapshot = snapshot;
+        currentCharacter = character;
+        livePlan = newPlan;
+
+        if (!sameCharacter) {
+            expandedSkills.clear();
+            clearFlash();
+            if (firstTime) {
+                setFlash(startTrackingMessage(newPlan));
+            }
+            lastXpRenderAt = now;
+            renderPlan(false);
+            return;
+        }
+
+        if (!gained.isEmpty()) {
+            setFlash(levelUpMessage(gained, newPlan));
+        }
+        if (levelsChanged || questPointsChanged) {
+            lastXpRenderAt = now;
+            renderPlan(true);
+            return;
+        }
+
+        // XP-only changes: refresh remaining-XP labels at a calm interval.
+        if (now - lastXpRenderAt >= XP_ONLY_RENDER_INTERVAL_MS) {
+            lastXpRenderAt = now;
+            renderPlan(true);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Messages
+    // ------------------------------------------------------------------
+
+    private static String startTrackingMessage(LivePlan plan) {
+        if (plan.allSkillTargetsMet()) {
+            return "Tracking started for " + plan.character().name()
+                    + " - all skill targets are already met!";
+        }
+        return "Tracking started for " + plan.character().name() + " \u00b7 "
+                + plan.initialLevelsNeeded()
+                + " levels to the Quest Cape. Every level you gain from now on counts toward progress.";
+    }
+
+    private static String levelUpMessage(List<String> gained, LivePlan plan) {
+        if (plan.allSkillTargetsMet()) {
+            return "All skill targets met! Finish any remaining quests and requirements to claim the cape.";
+        }
+        String progress = plan.initialLevelsNeeded() > 0
+                ? " \u00b7 " + plan.levelsGained() + " of " + plan.initialLevelsNeeded() + " levels gained"
+                : "";
+        if (gained.size() == 1) {
+            return "Level up! " + gained.get(0) + progress;
+        }
+        return "Level up! +" + gained.size() + " levels" + progress;
+    }
+
+    // ------------------------------------------------------------------
+    // Rendering and scrolling
+    // ------------------------------------------------------------------
 
     private void renderPlan(boolean preserveScroll) {
         if (disposed) {
             return;
         }
         Point previous = preserveScroll ? scrollPane.getViewport().getViewPosition() : null;
-        List<Profile> profiles = repository.getProfiles();
-        Profile active = repository.getActiveProfile();
-        QuestPlan plan = null;
-        if (active != null && active.hasStats()) {
-            plan = planner.buildPlan(active.stats(), requirements, active.checklist());
-        }
-        String flash = flashMessage != null && active != null && active.id().equals(flashProfileId)
-                ? flashMessage : null;
-        currentFormView = null;
-        currentPlanView = new PlanView(profiles, active, plan, expandedSkills, refreshInFlight,
-                confirmDelete, errorMessage, flash, planListener);
+        currentPlanView = new PlanView(livePlan, expandedSkills, flashMessage,
+                tracker.trackedCount(), planListener);
         setContent(currentPlanView, previous);
     }
 
@@ -282,21 +267,15 @@ public final class QuestCapePanel extends PluginPanel {
         });
     }
 
-    // ---------------------------------------------------------------------
-    // Flash / error messages
-    // ---------------------------------------------------------------------
-
-    private void setFlash(String message, String profileId) {
+    private void setFlash(String message) {
         if (flashTimer != null) {
             flashTimer.stop();
         }
         flashMessage = message;
-        flashProfileId = profileId;
         flashTimer = new Timer(FLASH_DURATION_MS, e -> {
-            flashMessage = null;
-            flashProfileId = null;
             flashTimer = null;
-            if (!disposed && currentFormView == null) {
+            flashMessage = null;
+            if (!disposed && livePlan != null) {
                 renderPlan(true);
             }
         });
@@ -310,291 +289,5 @@ public final class QuestCapePanel extends PluginPanel {
             flashTimer = null;
         }
         flashMessage = null;
-        flashProfileId = null;
-    }
-
-    // ---------------------------------------------------------------------
-    // Profile form (create / edit)
-    // ---------------------------------------------------------------------
-
-    private void openCreateForm() {
-        invalidateRefresh();
-        clearFlash();
-        confirmDelete = false;
-        errorMessage = null;
-        formProfileId = null;
-        formToken++;
-        currentPlanView = null;
-        currentFormView = new ProfileFormView(false, "", "", formListener);
-        setContent(currentFormView, null);
-        currentFormView.focusFirstField();
-    }
-
-    private void openEditForm(Profile profile) {
-        invalidateRefresh();
-        clearFlash();
-        confirmDelete = false;
-        errorMessage = null;
-        formProfileId = profile.id();
-        formToken++;
-        currentPlanView = null;
-        currentFormView = new ProfileFormView(true, profile.name(), profile.username(), formListener);
-        setContent(currentFormView, null);
-        currentFormView.focusFirstField();
-    }
-
-    private void cancelForm() {
-        formToken++;
-        currentFormView = null;
-        formProfileId = null;
-        renderPlan(false);
-    }
-
-    private String[] validateForm() {
-        if (currentFormView == null) {
-            return null;
-        }
-        String rawName = currentFormView.profileName();
-        String rawUsername = currentFormView.username();
-        String name = rawName == null ? "" : rawName.trim();
-        String username = RuneScapeName.normalize(rawUsername == null ? "" : rawUsername);
-
-        currentFormView.clearFieldErrors();
-        currentFormView.clearLookupError();
-        boolean valid = true;
-        if (name.isEmpty()) {
-            currentFormView.setNameError("Enter a profile name.");
-            valid = false;
-        }
-        if (!RuneScapeName.isValid(username)) {
-            currentFormView.setUsernameError(
-                    "Enter a valid RuneScape name: 1-12 letters, numbers, spaces or underscores.");
-            valid = false;
-        }
-        return valid ? new String[]{name, username} : null;
-    }
-
-    private void submitForm() {
-        if (disposed || currentFormView == null) {
-            return;
-        }
-        String[] input = validateForm();
-        if (input == null) {
-            return;
-        }
-        final String profileName = input[0];
-        final String username = input[1];
-        final boolean editing = formProfileId != null;
-        final Profile original = editing ? repository.getProfile(formProfileId) : null;
-        if (editing && original == null) {
-            cancelForm();
-            return;
-        }
-
-        // Same character: rename / case-only RSN change does not need a lookup.
-        if (editing && original.hasStats() && username.equalsIgnoreCase(original.username())) {
-            repository.updateIdentity(original.id(), profileName, username);
-            formToken++;
-            currentFormView = null;
-            formProfileId = null;
-            clearFlash();
-            renderPlan(true);
-            return;
-        }
-
-        final int token = ++formToken;
-        final String editingProfileId = formProfileId;
-        currentFormView.setLoading(true);
-        currentFormView.showOfflineOption(false);
-        executor.execute(() -> {
-            try {
-                PlayerStats stats = hiscoresClient.fetch(username);
-                SwingUtilities.invokeLater(() ->
-                        onFormLookupSuccess(token, editing, editingProfileId, profileName, username, stats));
-            } catch (HiscoresLookupException e) {
-                SwingUtilities.invokeLater(() -> onFormLookupError(token, e.getMessage()));
-            } catch (Throwable t) {
-                SwingUtilities.invokeLater(() -> onFormLookupError(token,
-                        "Lookup failed: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage())));
-            }
-        });
-    }
-
-    private void onFormLookupSuccess(int token, boolean editing, String editingProfileId,
-                                     String profileName, String username, PlayerStats stats) {
-        if (disposed || token != formToken || currentFormView == null) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        currentFormView = null;
-        formProfileId = null;
-        expandedSkills.clear();
-        confirmDelete = false;
-        errorMessage = null;
-
-        if (editing) {
-            Profile updated = repository.replaceCharacter(editingProfileId, profileName, username, stats, now);
-            if (updated == null) {
-                renderPlan(false);
-                return;
-            }
-            setFlash("Character updated \u00b7 " + updated.name(), updated.id());
-            renderPlan(false);
-        } else {
-            Profile created = repository.createProfile(profileName, username, stats, now);
-            repository.setActiveProfile(created.id());
-            QuestPlan plan = planner.buildPlan(created.stats(), requirements, created.checklist());
-            setFlash(planReadyMessage(plan), created.id());
-            renderPlan(false);
-        }
-    }
-
-    private void onFormLookupError(int token, String message) {
-        if (disposed || token != formToken || currentFormView == null) {
-            return;
-        }
-        currentFormView.setLoading(false);
-        currentFormView.showLookupError(message);
-        currentFormView.showOfflineOption(true);
-    }
-
-    private void saveFormOffline() {
-        if (disposed || currentFormView == null) {
-            return;
-        }
-        String[] input = validateForm();
-        if (input == null) {
-            return;
-        }
-        String profileName = input[0];
-        String username = input[1];
-        long now = System.currentTimeMillis();
-        formToken++;
-        boolean editing = formProfileId != null;
-        String editingProfileId = formProfileId;
-        currentFormView = null;
-        formProfileId = null;
-        expandedSkills.clear();
-        confirmDelete = false;
-        errorMessage = null;
-
-        Profile saved;
-        if (editing) {
-            saved = repository.replaceCharacter(editingProfileId, profileName, username, null, now);
-        } else {
-            saved = repository.createProfile(profileName, username, null, now);
-            if (saved != null) {
-                repository.setActiveProfile(saved.id());
-            }
-        }
-        if (saved == null) {
-            renderPlan(false);
-            return;
-        }
-        setFlash("Profile saved without highscores.", saved.id());
-        renderPlan(false);
-    }
-
-    private static String planReadyMessage(QuestPlan plan) {
-        if (plan.allSkillTargetsMet()) {
-            return "Plan ready: every skill target is already met!";
-        }
-        int remaining = plan.remainingSkillCount();
-        return "Plan ready: " + remaining + (remaining == 1 ? " skill" : " skills") + " still to train.";
-    }
-
-    // ---------------------------------------------------------------------
-    // Highscores refresh
-    // ---------------------------------------------------------------------
-
-    private void invalidateRefresh() {
-        refreshToken++;
-        refreshInFlight = false;
-    }
-
-    private void refreshProfile(String profileId) {
-        if (disposed || refreshInFlight) {
-            return;
-        }
-        Profile profile = repository.getProfile(profileId);
-        if (profile == null) {
-            renderPlan(false);
-            return;
-        }
-        final String username = profile.username();
-        final boolean hadStats = profile.hasStats();
-        final int previousMet = hadStats
-                ? planner.buildPlan(profile.stats(), requirements, profile.checklist()).metSkillCount()
-                : -1;
-        final int token = ++refreshToken;
-
-        clearFlash();
-        refreshInFlight = true;
-        errorMessage = null;
-        confirmDelete = false;
-        renderPlan(true);
-
-        executor.execute(() -> {
-            try {
-                PlayerStats stats = hiscoresClient.fetch(username);
-                SwingUtilities.invokeLater(() -> onRefreshSuccess(
-                        token, profileId, username, hadStats, previousMet, stats));
-            } catch (HiscoresLookupException e) {
-                SwingUtilities.invokeLater(() -> onRefreshError(token, e.getMessage()));
-            } catch (Throwable t) {
-                SwingUtilities.invokeLater(() -> onRefreshError(token,
-                        "Lookup failed: " + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage())));
-            }
-        });
-    }
-
-    private void onRefreshSuccess(int token, String profileId, String username,
-                                  boolean hadStats, int previousMet, PlayerStats stats) {
-        if (disposed || token != refreshToken) {
-            return;
-        }
-        refreshInFlight = false;
-
-        Profile latest = repository.getProfile(profileId);
-        if (latest == null) {
-            renderPlan(false);
-            return;
-        }
-        if (!latest.username().equalsIgnoreCase(username)) {
-            // Profile was pointed at another character while the request was in flight.
-            renderPlan(true);
-            return;
-        }
-
-        Profile updated = repository.recordLookup(profileId, stats, System.currentTimeMillis());
-        if (updated == null) {
-            renderPlan(false);
-            return;
-        }
-        errorMessage = null;
-        String message;
-        if (!hadStats) {
-            message = planReadyMessage(planner.buildPlan(updated.stats(), requirements, updated.checklist()));
-        } else {
-            QuestPlan after = planner.buildPlan(updated.stats(), requirements, updated.checklist());
-            int newlyMet = after.metSkillCount() - previousMet;
-            if (newlyMet > 0) {
-                message = "Highscores synced \u00b7 " + newlyMet
-                        + (newlyMet == 1 ? " new skill target complete!" : " new skill targets complete!");
-            } else {
-                message = "Highscores synced.";
-            }
-        }
-        setFlash(message, updated.id());
-        renderPlan(true);
-    }
-
-    private void onRefreshError(int token, String message) {
-        if (disposed || token != refreshToken) {
-            return;
-        }
-        refreshInFlight = false;
-        errorMessage = message;
-        renderPlan(true);
     }
 }
